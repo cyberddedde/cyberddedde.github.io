@@ -39,10 +39,22 @@
     #pitch-type-buttons .pitch-btn { padding: 4px 6px !important; }
     #pitch-type-buttons .pitch-btn .text-\[11px\] { display: none; }
     #play-log { max-height: 54px !important; }
-    @media (max-width: 640px) {
-      .canvas-shell { aspect-ratio: 16 / 10; min-height: 200px; max-height: 40vh; }
-      #base-widget { transform: scale(0.84); transform-origin: top right; }
+    @media (max-width: 920px), (max-height: 540px) {
+      #game-shell { gap: 4px !important; }
+      #game-shell > section:last-of-type { display: none !important; }
+      .canvas-shell { aspect-ratio: auto !important; height: calc(100dvh - 64px) !important; max-height: none !important; min-height: 260px; border-radius: 10px; }
+      #v26-mobile-hud { display: flex !important; }
+      #base-widget { transform: scale(0.82); transform-origin: top right; }
     }
+    .v26-circle-btn {
+      width: 48px; height: 48px; border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, rgba(51,65,85,0.92), rgba(15,23,42,0.92));
+      border: 1.5px solid rgba(255,255,255,0.22);
+      color: #f8fafc; font-size: 10px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45); backdrop-filter: blur(4px);
+    }
+    .v26-circle-btn.active { border-color: #facc15; box-shadow: 0 0 0 2px rgba(250,204,21,0.55); }
     canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
     .lamp {
       width: 11px; height: 11px; border-radius: 9999px;
@@ -296,6 +308,35 @@
         <!-- Cheer Song Pill -->
         <div id="cheer-pill" class="pointer-events-none absolute right-2.5 bottom-2.5 px-2.5 py-1.5 rounded-lg bg-slate-950/84 border border-amber-400/40 text-amber-200 text-xs backdrop-blur-sm hidden">
           <span id="cheer-text" class="font-bold">🎺 응원가</span>
+        </div>
+
+        <!-- Smartphone Com2uS V26 Floating Circular HUD Overlay -->
+        <div id="v26-mobile-hud" class="hidden pointer-events-none absolute inset-0 flex items-center justify-between px-2.5 pb-7 pt-10 z-20">
+          <!-- Left Floating Controls -->
+          <div class="pointer-events-auto flex flex-col gap-2">
+            <button id="m-btn-ibb" type="button" class="v26-circle-btn"><span>고의</span><span>사구</span></button>
+            <button id="m-btn-cam" type="button" class="v26-circle-btn"><span>📷</span><span class="text-[9px]">시점</span></button>
+            <button id="m-btn-sub" type="button" class="v26-circle-btn"><span>🔄</span><span class="text-[9px]" id="m-sub-lbl">불펜</span></button>
+          </div>
+          <!-- Right Floating Circular Pitch / Swing Cluster -->
+          <div id="m-pitch-cluster" class="pointer-events-auto flex flex-col items-end gap-1.5">
+            <div class="grid grid-cols-3 gap-1.5" id="m-pitch-grid">
+              <button type="button" data-mpitch="0" class="v26-circle-btn active"><span>포심</span><span class="text-rose-400 text-xs font-black">A</span></button>
+              <button type="button" data-mpitch="1" class="v26-circle-btn"><span>슬라이더</span><span class="text-rose-400 text-xs font-black">A</span></button>
+              <button type="button" data-mpitch="2" class="v26-circle-btn"><span>커브</span><span class="text-emerald-400 text-xs font-black">B</span></button>
+              <button type="button" data-mpitch="3" class="v26-circle-btn"><span>포크</span><span class="text-emerald-400 text-xs font-black">B</span></button>
+              <button type="button" data-mpitch="4" class="v26-circle-btn"><span>싱커</span><span class="text-sky-400 text-xs font-black">B</span></button>
+              <button type="button" data-mpitch="8" class="v26-circle-btn"><span>투심</span><span class="text-amber-400 text-xs font-black">A</span></button>
+            </div>
+            <button id="m-btn-throw" type="button" class="px-5 py-2 rounded-full bg-amber-400 text-slate-950 font-black text-xs shadow-lg border border-white/40">⚾ 투구</button>
+          </div>
+          <div id="m-bat-cluster" class="hidden pointer-events-auto flex flex-col items-end gap-2">
+            <div class="flex gap-1.5">
+              <button id="m-btn-contact" type="button" class="v26-circle-btn active"><span>컨택</span><span class="text-sky-400 text-[9px]">정확</span></button>
+              <button id="m-btn-power" type="button" class="v26-circle-btn"><span>강타</span><span class="text-rose-400 text-[9px]">홈런</span></button>
+            </div>
+            <button id="m-btn-swing" type="button" class="w-16 h-16 rounded-full bg-rose-600 text-white font-black text-sm shadow-xl border-2 border-white/60">🏏 스윙</button>
+          </div>
         </div>
 
         <!-- Game Over Overlay -->
@@ -3832,6 +3873,37 @@
       const avgOvr = Math.round(((myTeam.lineup || []).reduce((s, b) => s + (b.ovr || 82), 0) / 9) * 10) / 10;
       $('selected-home-label').textContent += ` · TEAM OVR ${avgOvr}`;
     }
+  };
+
+  // Wire Smartphone Com2uS V26 Circular HUD Overlay!
+  document.querySelectorAll('#m-pitch-grid [data-mpitch]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.phase !== 'ready') return;
+      state.selectedPitch = Number(btn.dataset.mpitch);
+      document.querySelectorAll('#m-pitch-grid [data-mpitch]').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('#pitch-type-buttons .pitch-btn').forEach((b, i) => b.classList.toggle('active', i === state.selectedPitch));
+    });
+  });
+  if ($('m-btn-throw')) $('m-btn-throw').addEventListener('click', (e) => { e.stopPropagation(); handlePitchActionButton(); });
+  if ($('m-btn-swing')) $('m-btn-swing').addEventListener('click', (e) => { e.stopPropagation(); triggerUserSwing(); });
+  if ($('m-btn-ibb')) $('m-btn-ibb').addEventListener('click', (e) => { e.stopPropagation(); if ($('btn-ibb')) $('btn-ibb').click(); });
+  if ($('m-btn-cam')) $('m-btn-cam').addEventListener('click', (e) => { e.stopPropagation(); if ($('btn-cam-mode')) $('btn-cam-mode').click(); });
+  if ($('m-btn-sub')) $('m-btn-sub').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (isUserBatting()) { if ($('btn-pinch-hit')) $('btn-pinch-hit').click(); }
+    else { if ($('btn-bullpen')) $('btn-bullpen').click(); }
+  });
+  if ($('m-btn-contact')) $('m-btn-contact').addEventListener('click', (e) => { e.stopPropagation(); $('swing-contact').click(); $('m-btn-contact').classList.add('active'); $('m-btn-power').classList.remove('active'); });
+  if ($('m-btn-power')) $('m-btn-power').addEventListener('click', (e) => { e.stopPropagation(); $('swing-power').click(); $('m-btn-power').classList.add('active'); $('m-btn-contact').classList.remove('active'); });
+  const _origUpdateHUDMob = updateHUD;
+  updateHUD = function() {
+    _origUpdateHUDMob();
+    const bat = isUserBatting();
+    if ($('m-pitch-cluster')) $('m-pitch-cluster').classList.toggle('hidden', bat);
+    if ($('m-bat-cluster')) $('m-bat-cluster').classList.toggle('hidden', !bat);
+    if ($('m-btn-ibb')) $('m-btn-ibb').classList.toggle('hidden', bat);
+    if ($('m-sub-lbl')) $('m-sub-lbl').textContent = bat ? '대타' : '불펜';
   };
 
   renderTeamGrids();
